@@ -221,7 +221,7 @@ export default function SettingsPage() {
         <button type="button" disabled={brandingBusy} onClick={async()=>{setBrandingBusy(true);try{await mutateJson("/api/settings",{method:"PATCH",body:{shopAddress,shopLogoDataUrl},actionDescription:"save shop address and logo",onUnauthorized:()=>lockNow("Session expired. Enter PIN again.")});showToast("success","Shop details saved","Address and logo settings were updated.");}catch(e){showToast("error","Could not save shop details",e instanceof Error?e.message:"Please try again.");}finally{setBrandingBusy(false);}}} className="mt-4 min-h-[44px] rounded-xl bg-[var(--accent)] px-5 text-sm font-bold text-[var(--accent-text)] disabled:opacity-50">{brandingBusy?"Saving...":"Save Shop Details"}</button>
       </section>
 
-      {/* B. Appearance Settings — Light / Dark Mode */
+      {/* B. Appearance Settings — Light / Dark Mode */}
       <section className="rounded-2xl border bg-[var(--surface)] p-5 shadow-xs sm:p-6">
         <div className="flex items-center gap-2.5">
           <Palette className="h-5 w-5 text-[var(--accent)]" />
