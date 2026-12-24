@@ -1,0 +1,11 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "installCommand": "npm ci",
+  "crons": [
+    {
+      "path": "/api/cron/midnight-cancel",
+      "schedule": "30 18 * * *"
+    }
+  ]
+}
