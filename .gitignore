@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Local environment files
+.env
+.env*.local
+
+# Local dev SQLite database & dev secret
+.data/
+
+# Office lock files & OS junk
+.~lock.*
+.DS_Store
+Thumbs.db
+
+# Logs
+npm-debug.log*
+*.tsbuildinfo
+
+# Uploaded local database backup (never commit shop data)
+private-data-backup/
