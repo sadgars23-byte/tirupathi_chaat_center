@@ -65,7 +65,66 @@ alter table public.orders
   add constraint orders_payment_method_check
   check (payment_method in ('cash', 'phonepe', 'credit'));
 
+-- Ensure get_order_json_payload includes activeQueueId and credit customer fields
+create or replace function public.get_order_json_payload(p_order_id uuid)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_order record;
+  v_items jsonb;
+begin
+  select * into v_order from public.orders where id = p_order_id;
+  if not found then
+    return null;
+  end if;
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', oi.id,
+    'orderId', oi.order_id,
+    'menuItemId', oi.menu_item_id,
+    'itemNameSnapshot', oi.item_name_snapshot,
+    'categorySnapshot', oi.category_snapshot,
+    'unitPricePaiseSnapshot', oi.unit_price_paise_snapshot,
+    'quantity', oi.quantity,
+    'orderType', oi.order_type,
+    'parcelChargePaise', oi.parcel_charge_paise,
+    'lineTotalPaise', oi.line_total_paise,
+    'createdAt', oi.created_at
+  ) order by oi.created_at, oi.id), '[]'::jsonb)
+  into v_items
+  from public.order_items oi
+  where oi.order_id = v_order.id;
+
+  return jsonb_build_object(
+    'id', v_order.id,
+    'orderNumber', v_order.order_number,
+    'activeQueueId', v_order.active_queue_id,
+    'status', v_order.status,
+    'orderType', v_order.order_type,
+    'paymentMethod', v_order.payment_method,
+    'creditCustomerId', v_order.credit_customer_id,
+    'creditCustomerName', v_order.credit_customer_name,
+    'subtotalPaise', v_order.subtotal_paise,
+    'parcelChargePaise', v_order.parcel_charge_paise,
+    'totalPaise', v_order.total_paise,
+    'cancellationType', v_order.cancellation_type,
+    'createdAt', v_order.created_at,
+    'completedAt', v_order.completed_at,
+    'cancelledAt', v_order.cancelled_at,
+    'reopenedAt', v_order.reopened_at,
+    'pendingDeadlineAt', v_order.pending_deadline_at,
+    'items', v_items
+  );
+end;
+$$;
+
+revoke all on function public.get_order_json_payload(uuid) from public, anon, authenticated;
+grant execute on function public.get_order_json_payload(uuid) to service_role;
+
 -- Update complete_pending_order_rpc to support credit customers
+drop function if exists public.complete_pending_order_rpc(uuid, text, text);
 create or replace function public.complete_pending_order_rpc(
   p_order_id uuid,
   p_idempotency_key text,
@@ -103,7 +162,7 @@ begin
   if v_existing is not null then
     return jsonb_build_object(
       'replayed', true,
-      'order', public.get_order_json(p_order_id)
+      'order', public.get_order_json_payload(p_order_id)
     );
   end if;
 
@@ -205,7 +264,7 @@ begin
 
   return jsonb_build_object(
     'replayed', false,
-    'order', public.get_order_json(p_order_id)
+    'order', public.get_order_json_payload(p_order_id)
   );
 end;
 $$;
