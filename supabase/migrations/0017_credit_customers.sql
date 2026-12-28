@@ -35,6 +35,11 @@ create index if not exists credit_payments_paid_at_idx
 alter table public.credit_customers enable row level security;
 alter table public.credit_payments enable row level security;
 
+revoke all on table public.credit_customers from public, anon, authenticated;
+revoke all on table public.credit_payments from public, anon, authenticated;
+grant all on table public.credit_customers to service_role;
+grant all on table public.credit_payments to service_role;
+
 alter table public.orders
   add column if not exists credit_customer_id uuid references public.credit_customers(id) on update restrict on delete restrict,
   add column if not exists credit_customer_name text;
